@@ -3,6 +3,7 @@
 //! `config`, `format`, `layout` and `net` are plain logic and are unit tested.
 //! The remaining modules talk to Windows.
 
+mod about;
 pub mod app;
 mod autostart;
 pub mod config;

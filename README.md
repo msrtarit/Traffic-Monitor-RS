@@ -24,11 +24,13 @@ If PowerShell cannot find `cargo`, use its full path:
 ```
 
 The program is that one file; it can be copied anywhere. Copy it to its permanent
-place *before* turning on "Start with Windows", because that setting remembers
-where the file is.
+place (for example a `bin` folder here, which Git ignores) *before* turning on
+"Start with Windows", because that setting remembers where the file is. Do not
+leave it in `target`: `cargo clean` empties that folder, and a running program
+there blocks the next build.
 
 - **Right-click** the readings (or the notification area icon) for the menu:
-  choose items, choose the network adapter, open the settings, exit.
+  choose items, choose the network adapter, open the settings, see who made it, exit.
 - **Double-click** the readings to open Task Manager.
 - **Hover** over them for details.
 - Starting the program a second time opens the settings of the running copy.

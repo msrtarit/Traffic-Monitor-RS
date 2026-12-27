@@ -13,7 +13,7 @@
 //! or window runs its own message loop.
 
 use crate::{
-    autostart,
+    about, autostart,
     config::{Connection, Item, Settings},
     format::{self, Reading},
     layout,
@@ -55,6 +55,7 @@ const CMD_TASK_MANAGER: usize = 2;
 const CMD_EXIT: usize = 3;
 const CMD_AUTO: usize = 4;
 const CMD_ALL: usize = 5;
+const CMD_ABOUT: usize = 6;
 const CMD_ITEM: usize = 100;
 const CMD_ADAPTER: usize = 1000;
 
@@ -556,6 +557,7 @@ impl App {
             AppendMenuW(menu, MF_SEPARATOR, 0, null());
             add(menu, CMD_TASK_MANAGER, "Task Manager", false);
             add(menu, CMD_SETTINGS, "Settings...", false);
+            add(menu, CMD_ABOUT, "About...", false);
             AppendMenuW(menu, MF_SEPARATOR, 0, null());
             add(menu, CMD_EXIT, "Exit", false);
 
@@ -581,6 +583,7 @@ impl App {
         match command {
             CMD_SETTINGS => self.show_settings(),
             CMD_TASK_MANAGER => open_task_manager(),
+            CMD_ABOUT => about::open(),
             CMD_EXIT => self.exit(),
             CMD_AUTO => self.change(|s| s.connection = Connection::Auto),
             CMD_ALL => self.change(|s| s.connection = Connection::All),
@@ -600,6 +603,7 @@ impl App {
 
     fn exit(&self) {
         settings_ui::close();
+        about::close();
         *self.meter.borrow_mut() = None;
         self.tray.borrow_mut().update(false, "");
         unsafe { PostQuitMessage(0) };
