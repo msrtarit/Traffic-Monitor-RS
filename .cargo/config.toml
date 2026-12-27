@@ -1,0 +1,5 @@
+# Always link with the MinGW linker and C runtime that ship with Rust.
+# Without this, rustc prefers any other gcc on PATH (Strawberry Perl, MSYS2...),
+# and mixing the two C runtimes produces programs that crash on start.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-Clink-self-contained=yes"]
