@@ -39,8 +39,7 @@ fn text() -> String {
     };
     format!(
         "Live network speed, CPU and memory use in the Windows 11 taskbar.\n\n\
-         Made by Shahriar Tarit, cybersecurity researcher and M.Sc. student in \
-         Computer Science and Engineering at BUET, Dhaka.\n\n\
+         Made by Shahriar Tarit\n\n\
          GitHub: {}\nPortfolio: {}\n\n\
          Modelled on TrafficMonitor by zhongyang219:\n{}",
         link(GITHUB),
