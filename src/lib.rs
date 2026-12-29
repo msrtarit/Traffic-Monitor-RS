@@ -9,6 +9,7 @@ mod autostart;
 pub mod config;
 pub mod format;
 mod layout;
+mod menu;
 pub mod net;
 mod render;
 pub mod sampler;

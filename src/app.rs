@@ -17,6 +17,7 @@ use crate::{
     config::{Connection, Item, Settings},
     format::{self, Reading},
     layout,
+    menu::{self, Entry},
     render::{self, Font, FontSpec, Picture, Text},
     sampler::Sampler,
     settings_ui, taskbar,
@@ -255,6 +256,9 @@ unsafe extern "system" fn controller_proc(
     let Some(app) = app() else {
         return DefWindowProcW(window, message, wparam, lparam);
     };
+    if let Some(result) = menu::handle(message, wparam, lparam) {
+        return result;
+    }
     match message {
         MSG_REFRESH => {
             // `wparam` is set when Explorer has restarted.
@@ -523,61 +527,10 @@ impl App {
                 adapters.push(name.clone());
             }
         }
-        let command = unsafe {
-            let add = |menu: HMENU, id: usize, text: &str, checked: bool| {
-                let state = if checked { MF_CHECKED } else { MF_UNCHECKED };
-                AppendMenuW(menu, MF_STRING | state, id, wide(text).as_ptr());
-            };
-            let items = CreatePopupMenu();
-            for (i, item) in Item::ALL.into_iter().enumerate() {
-                add(items, CMD_ITEM + i, item.title(), settings.shows(item));
-            }
-            let network = CreatePopupMenu();
-            let connection = &settings.connection;
-            add(
-                network,
-                CMD_AUTO,
-                "Automatic",
-                *connection == Connection::Auto,
-            );
-            add(
-                network,
-                CMD_ALL,
-                "All adapters",
-                *connection == Connection::All,
-            );
-            AppendMenuW(network, MF_SEPARATOR, 0, null());
-            for (i, name) in adapters.iter().enumerate() {
-                let checked = matches!(connection, Connection::Named(n) if n == name);
-                add(network, CMD_ADAPTER + i, &name.replace('&', "&&"), checked);
-            }
-            let menu = CreatePopupMenu();
-            AppendMenuW(menu, MF_POPUP, items as usize, wide("Show").as_ptr());
-            AppendMenuW(menu, MF_POPUP, network as usize, wide("Network").as_ptr());
-            AppendMenuW(menu, MF_SEPARATOR, 0, null());
-            add(menu, CMD_TASK_MANAGER, "Task Manager", false);
-            add(menu, CMD_SETTINGS, "Settings...", false);
-            add(menu, CMD_ABOUT, "About...", false);
-            AppendMenuW(menu, MF_SEPARATOR, 0, null());
-            add(menu, CMD_EXIT, "Exit", false);
-
-            let mut at = POINT { x: 0, y: 0 };
-            GetCursorPos(&mut at);
-            // Without this the menu would stay open when clicking elsewhere.
-            SetForegroundWindow(self.controller);
-            let command = TrackPopupMenu(
-                menu,
-                TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN,
-                at.x,
-                at.y,
-                0,
-                self.controller,
-                null(),
-            );
-            PostMessageW(self.controller, WM_NULL, 0, 0);
-            DestroyMenu(menu);
-            command as usize
-        };
+        let mut at = POINT { x: 0, y: 0 };
+        unsafe { GetCursorPos(&mut at) };
+        let entries = menu_entries(&settings, &adapters);
+        let command = menu::show(self.controller, &entries, at, taskbar::is_light());
         self.menu_open.set(false);
 
         match command {
@@ -602,12 +555,41 @@ impl App {
     }
 
     fn exit(&self) {
+        menu::close();
         settings_ui::close();
         about::close();
         *self.meter.borrow_mut() = None;
         self.tray.borrow_mut().update(false, "");
         unsafe { PostQuitMessage(0) };
     }
+}
+
+fn menu_entries(settings: &Settings, adapters: &[String]) -> Vec<Entry> {
+    let items = Item::ALL.into_iter().enumerate();
+    let items =
+        items.map(|(i, item)| Entry::choice(CMD_ITEM + i, item.title(), settings.shows(item)));
+    let connection = &settings.connection;
+    let mut network = vec![
+        Entry::choice(CMD_AUTO, "Automatic", *connection == Connection::Auto),
+        Entry::choice(CMD_ALL, "All adapters", *connection == Connection::All),
+    ];
+    if !adapters.is_empty() {
+        network.push(Entry::divider());
+    }
+    network.extend(adapters.iter().enumerate().map(|(i, name)| {
+        let checked = matches!(connection, Connection::Named(n) if n == name);
+        Entry::choice(CMD_ADAPTER + i, name, checked)
+    }));
+    vec![
+        Entry::submenu("Show", '\u{e7b3}', items.collect()),
+        Entry::submenu("Network", '\u{e968}', network),
+        Entry::divider(),
+        Entry::action(CMD_TASK_MANAGER, "Task Manager", '\u{e9d9}'),
+        Entry::action(CMD_SETTINGS, "Settings...", '\u{e713}'),
+        Entry::action(CMD_ABOUT, "About...", '\u{e946}'),
+        Entry::divider(),
+        Entry::action(CMD_EXIT, "Exit", '\u{e7e8}'),
+    ]
 }
 
 /// Works out the texts and their places.

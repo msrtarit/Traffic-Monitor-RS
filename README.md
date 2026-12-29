@@ -31,6 +31,8 @@ there blocks the next build.
 
 - **Right-click** the readings (or the notification area icon) for the menu:
   choose items, choose the network adapter, open the settings, see who made it, exit.
+  It is drawn in the style of Material Design 3 and follows the light or dark
+  taskbar.
 - **Double-click** the readings to open Task Manager.
 - **Hover** over them for details.
 - Starting the program a second time opens the settings of the running copy.

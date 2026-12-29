@@ -206,7 +206,8 @@ impl Sampler {
         };
         let mut usable: Vec<String> = adapters
             .into_iter()
-            .filter(|a| a.up)
+            // Windows' internal dial-up parts are always "up" but never useful.
+            .filter(|a| a.up && !a.description.starts_with("WAN Miniport"))
             .map(|a| a.description)
             .collect();
         usable.sort();
